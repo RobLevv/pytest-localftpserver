@@ -1,3 +1,5 @@
+from multiprocessing.context import DefaultContext, ForkContext
+from typing import Any, Callable
 from collections.abc import Iterable
 from functools import wraps
 import multiprocessing
@@ -57,13 +59,13 @@ class SimpleFTPServer(FTPServer):
 
     def __init__(
         self,
-        username="fakeusername",
-        password="qweqwe",
-        ftp_home=None,
-        ftp_port=0,
-        use_TLS=False,
-        certfile=DEFAULT_CERTFILE,
-    ):
+        username: str = "fakeusername",
+        password: str = "qweqwe",
+        ftp_home: str | None = None,
+        ftp_port: int = 0,
+        use_TLS: bool = False,
+        certfile: str = DEFAULT_CERTFILE,
+    ) -> None:
         # Create temp directories for the anonymous and authenticated roots
         self._anon_root = tempfile.mkdtemp(prefix="anon_root_")
         if not ftp_home:
@@ -87,8 +89,8 @@ class SimpleFTPServer(FTPServer):
         self._cert_path = certfile
 
         if use_TLS:
-            handler = TLS_FTPHandler
-            handler.certfile = certfile
+            handler: Any = TLS_FTPHandler
+            handler.certfile = certfile  # type: ignore[assignment]
             validate_cert_file(certfile)
         else:
             handler = FTPHandler
@@ -101,14 +103,14 @@ class SimpleFTPServer(FTPServer):
         # configured
         FTPServer.__init__(self, socket, handler)
 
-    def stop(self):
+    def stop(self) -> None:
         """
         Stops the server, closes all the open ports and deletes all temp files
         """
         self.close_all()
         self.clear_tmp_dirs()
 
-    def clear_tmp_dirs(self):
+    def clear_tmp_dirs(self) -> None:
         """
         Clears all temp files generated on the FTP server
         """
@@ -116,7 +118,7 @@ class SimpleFTPServer(FTPServer):
         if self.temp_ftp_home:
             shutil.rmtree(self._ftp_home, ignore_errors=True)
 
-    def reset_tmp_dirs(self):
+    def reset_tmp_dirs(self) -> None:
         """
         Clears all temp files generated on the FTP server and
         recreates the base dirs on the server.
@@ -173,65 +175,65 @@ class FunctionalityWrapper:
 
     """
 
-    def __init__(self, use_TLS=False):
+    def __init__(self, use_TLS: bool = False) -> None:
         env_dict = get_env_dict(use_TLS=use_TLS)
         self._server = SimpleFTPServer(use_TLS=use_TLS, **env_dict)
 
     @property
-    def username(self):
+    def username(self) -> str:
         """
         Name of the registered user.
         """
         return self._server.username
 
     @property
-    def password(self):
+    def password(self) -> str:
         """
         Password of the registered user.
         """
         return self._server.password
 
     @property
-    def server_port(self):
+    def server_port(self) -> int:
         """
         Port the server is running on.
         """
         return self._server._ftp_port
 
     @property
-    def server_home(self):
+    def server_home(self) -> str:
         """
         Local path to FTP home for the registered user.
         """
         return self._server._ftp_home
 
     @property
-    def anon_root(self):
+    def anon_root(self) -> str:
         """
         Local path to FTP home for the anonymous user.
         """
         return self._server._anon_root
 
     @property
-    def uses_TLS(self):
+    def uses_TLS(self) -> bool:
         """
         Weather or not the server uses TLS/SSL encryption.
         """
         return self._server._uses_TLS
 
     @property
-    def cert_path(self):
+    def cert_path(self) -> str:
         """
         Path to the used certificate File.
         """
         return self._server._cert_path
 
-    def _option_validator(
-        valid_var_overwrite=None,  # pylint: disable=no-self-argument
-        strict_type_check=True,
-        dev_mode=False,
-        debug=False,
-    ):
+    def _option_validator(  # type: ignore[misc]
+        valid_var_overwrite: dict | None = None,  # pylint: disable=no-self-argument
+        strict_type_check: bool = True,
+        dev_mode: bool = False,
+        debug: bool = False,
+    ) -> Callable:
         """
         Development helperfunction to raise appropriate Error if a methods arg/kwarg
         is of wrong type or value.
@@ -262,7 +264,7 @@ class FunctionalityWrapper:
             If any of the checked args/kwargs has a not supported value
         """
 
-        def inner_decorator(f):
+        def inner_decorator(f: Callable) -> Callable:
             """
             Parameters
             ----------
@@ -270,7 +272,7 @@ class FunctionalityWrapper:
             """
             # this is needed so Sphinx will find the proper docstrings and signatures
             @wraps(f)
-            def wrapper(self, *args, **kwargs):
+            def wrapper(self: "FunctionalityWrapper", *args: Any, **kwargs: Any) -> Any:
                 valid_var_list = {
                     "style": {
                         "valid_values": ["rel_path", "url"],
@@ -318,7 +320,7 @@ class FunctionalityWrapper:
         return inner_decorator
 
     @_option_validator(debug=True)
-    def __test_option_validator_logging__(self, a, b=3):
+    def __test_option_validator_logging__(self, a: Any, b: Any = 3) -> None:
         """
         This method is only implemented for the purpose
         of testing the logging output of _option_validator.
@@ -331,7 +333,7 @@ class FunctionalityWrapper:
         b: any, default 3
         """
 
-    def reset_tmp_dirs(self):
+    def reset_tmp_dirs(self) -> None:
         """
         Clears all temp files generated on the FTP server.
         This method is implemented to have more control over
@@ -373,7 +375,7 @@ class FunctionalityWrapper:
             "style": {"valid_values": ["dict", "url"], "valid_types": [str]}
         }
     )
-    def get_login_data(self, style="dict", anon=False):
+    def get_login_data(self, style: str = "dict", anon: bool = False) -> dict[str, object] | str:
         """
         Returns the login data as dict or url.
         What the returned value looks like is depending on `style` and
@@ -456,7 +458,11 @@ class FunctionalityWrapper:
                 )
 
     @_option_validator()
-    def format_file_path(self, rel_file_path, style="rel_path", anon=False):
+    def format_file_path(
+        self, rel_file_path: str,
+        style: str = "rel_path",
+        anon: bool = False,
+    ) -> str:
         """
         Formats the relative path to as relative path or url.
         Relative paths are relative to the server_home/anon_root, which can be used by a
@@ -532,11 +538,11 @@ class FunctionalityWrapper:
         # even so only 'rel_path' and 'url' are supported values
         # here else is used for a better branch coverage
         else:
-            base_url = self.get_login_data(style="url", anon=anon)
+            base_url: str = self.get_login_data(style="url", anon=anon)
             return base_url + "/" + rel_file_path
 
     @_option_validator()
-    def get_local_base_path(self, anon=False):
+    def get_local_base_path(self, anon: bool = False) -> str:
         """
         Returns the basepath on the local file system.
         Depending on anon the basepath is for the registered
@@ -579,7 +585,11 @@ class FunctionalityWrapper:
         return base_path
 
     @_option_validator()
-    def get_file_paths(self, style="rel_path", anon=False):
+    def get_file_paths(
+        self,
+        style: str = "rel_path",
+        anon: bool = False
+    ) -> Iterable[str]:
         """
         Yields the paths of all files server_home/anon_root, in the given `style`.
 
@@ -666,8 +676,12 @@ class FunctionalityWrapper:
     # `strict_type_check=False` to be able to check `collections.abc.Iterable`
     @_option_validator(dev_mode=False)
     def get_file_contents(
-        self, rel_file_paths=None, style="rel_path", anon=False, read_mode="r"
-    ):
+        self,
+        rel_file_paths: str | list[str] | None = None,
+        style: str = "rel_path",
+        anon: bool = False,
+        read_mode: str = "r",
+    ) -> Iterable[dict[str, object]]:
         """
         Yields dicts containing the `path` and `content` of files on the FTP server.
 
@@ -782,14 +796,14 @@ class FunctionalityWrapper:
     @_option_validator()
     def put_files(
         self,
-        files_on_local,
-        style="rel_path",
-        anon=False,
-        overwrite=False,
-        return_paths="input",
-        return_content=False,
-        read_mode="r",
-    ):
+        files_on_local: str | dict[str, str],
+        style: str = "rel_path",
+        anon: bool = False,
+        overwrite: bool = False,
+        return_paths: str = "input",
+        return_content: bool = False,
+        read_mode: str = "r",
+    ) -> list[str]:
         """
         Copies the files defined in `files_on_local` to the sever.
         After 'uploading' the files it returns a list of paths or
@@ -933,12 +947,12 @@ class FunctionalityWrapper:
 
         is_str_or_dict = isinstance(files_on_local, (str, dict))
         if is_str_or_dict or not isinstance(files_on_local, Iterable):
-            files_on_local = [files_on_local]
+            files_on_local = [files_on_local]  # type: ignore[assignment]
 
         base_path = self.get_local_base_path(anon=anon)
         file_list = []
 
-        def append_file_path(file_path):
+        def append_file_path(file_path: str) -> None:
             """
             Helperfunction to reduce code overhead
             """
@@ -1025,24 +1039,20 @@ class FunctionalityWrapper:
         if not return_paths == "all" and not return_content:
             return file_list
         elif not return_paths == "all":
-            return self.get_file_contents(
+            return list(self.get_file_contents(
                 file_list, style=style, anon=anon, read_mode=read_mode
-            )
+            ))
         elif not return_content:
-            return self.get_file_paths(style=style, anon=anon)
+            return list(self.get_file_paths(style=style, anon=anon))
         else:
-            return self.get_file_contents(
-                style=style,
-                anon=anon,
-                read_mode=read_mode)
+            return list(self.get_file_contents(style=style, anon=anon, read_mode=read_mode))
 
     @_option_validator(
         valid_var_overwrite={
-            "style":
-            {"valid_values": ["path", "content"], "valid_types": [str]}
+            "style": {"valid_values": ["path", "content"], "valid_types": [str]}
         }
     )
-    def get_cert(self, style="path", read_mode="r"):
+    def get_cert(self, style: str = "path", read_mode: str = "r") -> Any:
         """
         Returns the path to the used certificate or
         its content as string or bytes.
@@ -1103,7 +1113,7 @@ class FunctionalityWrapper:
                 "has no certificate. Use ftpserver_TLS instead."
             )
 
-    def stop(self):
+    def stop(self) -> None:
         """
         Stops the server, closes all the open ports and deletes all temp files.
         This is especially useful if you want to test if your code behaves
@@ -1127,7 +1137,7 @@ class FunctionalityWrapper:
         """
         self._server.stop()
 
-    def __del__(self):
+    def __del__(self) -> None:
         self.stop()
 
 
@@ -1138,7 +1148,7 @@ class ThreadFTPServer(FunctionalityWrapper):
     To learn about the functionality check out BaseMPFTPServer.
     """
 
-    def __init__(self, use_TLS=False):
+    def __init__(self, use_TLS: bool = False) -> None:
         super().__init__(use_TLS=use_TLS)
         # The server needs to run in a separate thread or it will block all
         # tests
@@ -1147,7 +1157,7 @@ class ThreadFTPServer(FunctionalityWrapper):
         self.thread.daemon = True
         self.thread.start()
 
-    def stop(self):
+    def stop(self) -> None:
         super().stop()
         self.thread.join()
 
@@ -1162,22 +1172,23 @@ class ProcessFTPServer(FunctionalityWrapper):
     # Python 3.14 changed the non-macOS POSIX default to forkserver
     # but the code in this module does not work with it
     # See https://github.com/python/cpython/issues/125714
-    if multiprocessing.get_start_method() == 'forkserver':
-        _mp_context = multiprocessing.get_context(method='fork')
+    if multiprocessing.get_start_method() == "forkserver":
+        _mp_context: ForkContext | DefaultContext = multiprocessing.get_context(
+            method="fork"
+        )
     else:
         _mp_context = multiprocessing.get_context()
 
-    def __init__(self, use_TLS=False):
+    def __init__(self, use_TLS: bool = False) -> None:
         super().__init__(use_TLS=use_TLS)
         # The server needs to run in a separate process or
         # it will block all tests
-        self.process = self._mp_context.Process(
-            target=self._server.serve_forever)
+        self.process = self._mp_context.Process(target=self._server.serve_forever)
         # This is a must in order to clear used sockets
         self.process.daemon = True
         self.process.start()
 
-    def stop(self):
+    def stop(self) -> None:
         super().stop()
         self.process.terminate()
 

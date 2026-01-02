@@ -48,3 +48,6 @@ homepage = 'https://github.com/oz123/pytest-localftpserver'
 
 [tool.setuptools_scm]
 write_to = "pytest_localftpserver/_version.py"
+
+[tool.mypy]
+follow_untyped_imports = true

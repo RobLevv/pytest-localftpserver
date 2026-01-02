@@ -1,3 +1,4 @@
+from types import TracebackType
 from copy import deepcopy
 import logging
 import os
@@ -5,6 +6,7 @@ import socket
 import sys
 from traceback import print_tb
 import warnings
+from typing import Literal
 
 from ssl import SSLContext, SSLError
 from ssl import PROTOCOL_TLS_CLIENT, TLSVersion
@@ -17,7 +19,7 @@ class InvalidCertificateError(Exception):
     pass
 
 
-def get_env_dict(use_TLS=False):
+def get_env_dict(use_TLS: bool = False) -> dict:
     """
     Retrieves the environment variables used to configure
     the ftpserver fixtures
@@ -28,22 +30,22 @@ def get_env_dict(use_TLS=False):
         Dict containing the environment variables used to configure
         the ftp fixtures or its default values.
     """
-    env_dict = {}
+    env_dict: dict[str, str | int] = {}
     env_dict["username"] = os.getenv("FTP_USER", "fakeusername")
     env_dict["password"] = os.getenv("FTP_PASS", "qweqwe")
     if use_TLS:
         env_dict["ftp_home"] = os.getenv("FTP_HOME_TLS", "")
-        env_dict["ftp_port"] = int(os.getenv("FTP_PORT_TLS", 0))
+        env_dict["ftp_port"] = int(os.getenv("FTP_PORT_TLS", "0"))
     else:
         env_dict["ftp_home"] = os.getenv("FTP_HOME", "")
-        env_dict["ftp_port"] = int(os.getenv("FTP_PORT", 0))
+        env_dict["ftp_port"] = int(os.getenv("FTP_PORT", "0"))
 
     env_dict["certfile"] = os.path.abspath(os.getenv("FTP_CERTFILE",
                                                      DEFAULT_CERTFILE))
     return env_dict
 
 
-def get_scope():
+def get_scope() -> Literal["function", "module", "session"]:
     """
     Retrieves the environment variables used to configure
     the ftpserver fixtures
@@ -61,10 +63,10 @@ def get_scope():
                       "Valid scopes are 'function', 'module' and 'session'.".format(scope),
                       UserWarning)
         scope = "module"
-    return scope
+    return scope  # type: ignore[return-value]
 
 
-def validate_cert_file(cert_file):
+def validate_cert_file(cert_file: str) -> None:
     """
 
     Parameters
@@ -93,7 +95,7 @@ def validate_cert_file(cert_file):
                                       "".format(cert_file, e))
 
 
-def get_socket(desired_port=0):
+def get_socket(desired_port: int = 0) -> tuple[socket.socket, int]:
     """
 
     Parameters
@@ -121,7 +123,7 @@ def get_socket(desired_port=0):
     return free_socket, free_port
 
 
-def pretty_logger(heading, msg):
+def pretty_logger(heading: str, msg: str) -> None:
     """
     Helper function to pretty log function output for debug purposes
 
@@ -140,7 +142,11 @@ def pretty_logger(heading, msg):
     logging.info(heading+msg+"\n"*2)
 
 
-def arg_validator_excepthook(exc_type, exc_value, exc_traceback):
+def arg_validator_excepthook(
+    exc_type: type[BaseException],
+    exc_value: BaseException,
+    exc_traceback: TracebackType | None,
+) -> None:
     """
     This is a helper function for using `arg_validator`, which reduces the traceback
     to the calling function and the raised error_type and error_msg.
@@ -170,14 +176,19 @@ def arg_validator_excepthook(exc_type, exc_value, exc_traceback):
     ...    raise e
     """
     # since the excepthook will be caught by pytest there is no reason to
-    # run it trought coverage
+    # run it through coverage
     print_tb(exc_traceback, limit=1, file=sys.stderr)  # pragma: no cover
     print(f"{exc_type.__name__}: {exc_value}", file=sys.stderr)  # pragma: no cover
 
 
-def arg_validator(func_locals, valid_var_dict, valid_var_overwrite=None,
-                  implementation_func_name="_option_validator",
-                  strict_type_check=True, dev_mode=False):
+def arg_validator(
+    func_locals: dict,
+    valid_var_dict: dict,
+    valid_var_overwrite: dict | None = None,
+    implementation_func_name: str = "_option_validator",
+    strict_type_check: bool = True,
+    dev_mode: bool = False,
+) -> None:
     """
     Development helperfunction to raise appropriate Error if a methods/functions
     arg/kwarg is of wrong type or value.

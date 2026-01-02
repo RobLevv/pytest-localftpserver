@@ -2,7 +2,7 @@
 
 import pytest
 
-from .servers import PytestLocalFTPServer
+from .servers import PytestLocalFTPServer, ProcessFTPServer
 from .helper_functions import get_scope
 
 # uncomment the next line to log _option_validator for debugging
@@ -13,7 +13,7 @@ FIXTURE_SCOPE = get_scope()
 
 
 @pytest.fixture(scope=FIXTURE_SCOPE)
-def ftpserver(request):
+def ftpserver(request: pytest.FixtureRequest) -> ProcessFTPServer:
     """The returned ``ftpsever`` provides a threaded instance of
     ``pyftpdlib.servers.FTPServer`` running on localhost.
 
@@ -35,7 +35,7 @@ def ftpserver(request):
 
 
 @pytest.fixture(scope=FIXTURE_SCOPE)
-def ftpserver_TLS(request):
+def ftpserver_TLS(request: pytest.FixtureRequest) -> ProcessFTPServer:
     """The returned ``ftpsever_TSL`` provides a threaded instance of
     ``pyftpdlib.servers.FTPServer`` using TSL and running on localhost.
 
